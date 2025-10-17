@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>What Do You Wanna Eat?</title>
+  <style>
+    :root{
+      --bg:#0a0a0a;--panel:#111116;--panel2:#16161d;--text:#fff;--muted:#9aa0a6;--accent:#34d399;--accent2:#2ebd86;--border:#26262e
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif;display:grid;place-items:center}
+    .wrap{width:min(960px,94vw);padding:20px;text-align:center}
+    .panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--border);border-radius:20px;padding:20px}
+    .label{font-size:14px;color:var(--muted);margin-bottom:6px}
+    .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+    .chip{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;border:1px solid var(--border);background:#0f1115;cursor:pointer}
+    .chip input{appearance:none;width:16px;height:16px;border-radius:50%;border:1px solid var(--border);display:inline-block}
+    .chip input:checked{background:var(--accent);border-color:var(--accent)}
+    .big-btn{font-size:clamp(20px,3vw,30px);padding:18px 26px;border-radius:999px;border:none;color:#000;background:var(--accent);cursor:pointer;font-weight:700;box-shadow:0 8px 24px rgba(52,211,153,.25);transition:transform .05s ease, background .15s;margin-top:16px}
+    .big-btn:hover{background:var(--accent2)}
+    .big-btn:active{transform:translateY(1px)}
+    #food{margin-top:30px;font-size:2.5rem;font-weight:700;color:#fff;min-height:50px}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="panel">
+      <div class="label">(Optional) Pick cuisine countries — select many</div>
+      <div id="cuisineRow" class="row"></div>
+      <button id="pickBtn" class="big-btn">What do you wanna eat?</button>
+      <div id="food"></div>
+    </section>
+  </main>
+
+  <script>
+    // Expanded cuisine-country data with more dishes per cuisine
+    const CUISINE_DATA = {
+      '🇺🇸 American':[ 'Burger','Hot Dog','Fried Chicken','Mac and Cheese','BBQ Ribs','Apple Pie','Buffalo Wings','Cornbread','Pancakes','Steak','Cheeseburger','Meatloaf','Clam Chowder','Philly Cheesesteak','BLT Sandwich','Corn Dog','Grilled Cheese','Sloppy Joe','Chicken and Waffles','Pot Roast','Hash Browns','Tater Tots','Funnel Cake','Milkshake','Onion Rings' ],
+      '🇨🇦 Canadian':[ 'Poutine','Lobster Roll','Maple Syrup Bacon','Butter Tart','Nanaimo Bar','Tourtière','Montreal Smoked Meat','Caesar','Peameal Bacon Sandwich','BeaverTails','Ketchup Chips','Donair','Split Pea Soup','Perogies','Montreal Bagel','Smoked Salmon','Canadian Bacon Pizza','Blueberry Pancakes','Maple Donut','Banff Elk Burger' ],
+      '🇲🇽 Mexican':[ 'Tacos','Burrito','Quesadilla','Nachos','Enchiladas','Fajitas','Churros','Tamales','Guacamole','Tostada','Pozole','Elote','Sopes','Carnitas','Mole','Huevos Rancheros','Tlayuda','Flan','Birria','Cochinita Pibil','Queso Fundido','Gorditas','Chilaquiles','Tostilocos' ],
+      '🇮🇹 Italian':[ 'Pizza','Pasta','Lasagna','Spaghetti and Meatballs','Risotto','Tiramisu','Bruschetta','Caprese Salad','Gnocchi','Gelato','Carbonara','Margherita Pizza','Pesto Pasta','Ravioli','Fettuccine Alfredo','Osso Buco','Panini','Calzone','Arancini','Cannoli','Minestrone','Saltimbocca','Zuppa Toscana','Polenta' ],
+      '🇰🇷 Korean':[ 'Bibimbap','Kimchi Stew','Bulgogi','Korean BBQ','Tteokbokki','Jajangmyeon','Samgyeopsal','Japchae','Sundubu Jjigae','Kimbap','Kimchi Fried Rice','Galbi','Bossam','Dakgalbi','Naengmyeon','Gamjatang','Haemul Pajeon','Kimchi Pancake','Jjampong','Soondae','Hotteok','Corn Cheese','Army Stew (Budae Jjigae)' ],
+      '🇮🇳 Indian':[ 'Butter Chicken','Biryani','Paneer Tikka','Masala Dosa','Chole Bhature','Rogan Josh','Samosa','Naan','Tandoori Chicken','Palak Paneer','Aloo Gobi','Dal Makhani','Vindaloo','Pav Bhaji','Idli','Vada','Pani Puri','Korma','Mango Lassi','Chicken Kebab','Gulab Jamun','Lamb Curry','Ras Malai','Kachori' ],
+      '🇯🇵 Japanese':[ 'Sushi','Ramen','Udon','Tempura','Okonomiyaki','Tonkatsu','Gyoza','Takoyaki','Katsu Curry','Donburi','Miso Soup','Teriyaki Chicken','Oyakodon','Chawanmushi','Yakitori','Onigiri','Soba','Shabu Shabu','Sukiyaki','Omurice','Tamagoyaki','Karaage','Dorayaki','Taiyaki' ],
+      '🇨🇳 Chinese':[ 'Kung Pao Chicken','Sweet and Sour Pork','Fried Rice','Dumplings','Peking Duck','Hot Pot','Chow Mein','Mapo Tofu','Spring Rolls','Char Siu','Baozi','Wonton Soup','Lo Mein','Egg Fried Rice','General Tso’s Chicken','Scallion Pancake','Sesame Chicken','Beef and Broccoli','Dim Sum','Chili Oil Noodles','Szechuan Tofu','Orange Chicken','Cantonese Roast Pork','Egg Tart' ],
+      '🇹🇭 Thai':[ 'Pad Thai','Green Curry','Tom Yum Soup','Massaman Curry','Som Tum','Khao Soi','Pad See Ew','Fried Rice','Satay','Mango Sticky Rice','Panang Curry','Drunken Noodles','Thai Iced Tea','Fried Banana','Spring Rolls','Red Curry','Tom Kha Gai','Thai Fried Chicken','Glass Noodle Salad','Larb','Boat Noodles','Coconut Soup','Fried Fish with Chili','Sticky Rice with Custard' ]
+    };
+
+    const cuisineRow = document.getElementById('cuisineRow');
+    const pickBtn = document.getElementById('pickBtn');
+    const foodDisplay = document.getElementById('food');
+
+    const fallbackEmoji = {
+      American:'🍔',
+      Canadian:'🍁',
+      Mexican:'🌮',
+      Italian:'🍕',
+      Korean:'🍜',
+      Indian:'🍛',
+      Japanese:'🍣',
+      Chinese:'🥡',
+      Thai:'🍲'
+    };
+
+    const COUNTRIES = Object.keys(CUISINE_DATA);
+    COUNTRIES.forEach(tag => {
+      const id = `c_${tag.replace(/[^a-z0-9]/gi,'_')}`;
+      const plain = tag.replace(/[^a-zA-Z]/g, '');
+      const emoji = tag.match(/^[^a-zA-Z]/) ? tag.split(' ')[0] : (fallbackEmoji[plain] || '🍽️');
+      const cleanName = tag.replace(/^[^a-zA-Z]+\s*/, '');
+      const label = document.createElement('label');
+      label.className = 'chip';
+      label.innerHTML = `<input type="checkbox" id="${id}" value="${tag}"> <span>${emoji} ${cleanName}</span>`;
+      cuisineRow.appendChild(label);
+    });
+
+    function getSelectedCountries(){
+      return Array.from(cuisineRow.querySelectorAll('input[type="checkbox"]:checked')).map(b=>b.value);
+    }
+
+    pickBtn.addEventListener('click', ()=>{
+      const selected = getSelectedCountries();
+      let pool = [];
+      if (selected.length){
+        selected.forEach(c => pool.push(...(CUISINE_DATA[c] || [])));
+      } else {
+        pool = Object.values(CUISINE_DATA).flat();
+      }
+      const randomFood = pool[Math.floor(Math.random() * pool.length)];
+      foodDisplay.textContent = randomFood || 'No matching food found';
+    });
+  </script>
+</body>
+</html>
